@@ -250,29 +250,6 @@ def plot_bands(
         # Plot all bands
         fig, axs = plt.subplots(plot_rows, cols, figsize=figsize)
         axs_ravel = axs.ravel()
-        for ax, i in zip(axs_ravel, range(total_layers)):
-            band = i + 1
-
-            arr_im = arr[i]
-
-            if title:
-                the_title = title[i]
-            else:
-                the_title = "Band {}".format(band)
-
-            _plot_image(
-                arr_im,
-                cmap=cmap,
-                cbar=cbar,
-                scale=scale,
-                vmin=vmin,
-                vmax=vmax,
-                extent=extent,
-                title=the_title,
-                ax=ax,
-                alpha=alpha,
-                norm=norm,
-            )
         # This loop clears out the plots for axes which are empty
         # A matplotlib axis grid is always uniform with x cols and x rows
         # eg: an 8 band plot with 3 cols will always be 3 x 3
