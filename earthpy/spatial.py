@@ -541,9 +541,6 @@ def bytescale(data, high=255, low=0, cmin=None, cmax=None):
 
     if (cmax is None) or (cmax > data.max()):
         cmax = float(data.max())
-
-    # Calculate range of values
-    crange = cmax - cmin
     if crange < 0:
         raise ValueError("`cmax` should be larger than `cmin`.")
     elif crange == 0:
@@ -553,10 +550,6 @@ def bytescale(data, high=255, low=0, cmin=None, cmax=None):
         )
 
     scale = float(high - low) / crange
-
-    # If cmax is less than the data max, then this scale parameter will create
-    # data > 1.0. clip the data to cmax first.
-    data[data > cmax] = cmax
     bytedata = (data - cmin) * scale + low
     return (bytedata.clip(low, high) + 0.5).astype("uint8")
 
