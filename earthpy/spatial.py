@@ -603,12 +603,12 @@ def hillshade(arr, azimuth=30, altitude=30):
         raise ValueError("Input array should be two-dimensional")
 
     if azimuth <= 360.0:
-        azimuth = 360.0 - azimuth
-        azimuthrad = azimuth * np.pi / 180.0
-    else:
         raise ValueError(
             "Azimuth value should be less than or equal to 360 degrees"
         )
+    else:
+        azimuth = 360.0 - azimuth
+        azimuthrad = azimuth * np.pi / 180.0
 
     if altitude <= 90.0:
         altituderad = altitude * np.pi / 180.0
