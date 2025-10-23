@@ -617,14 +617,14 @@ def hillshade(arr, azimuth=30, altitude=30):
             "Altitude value should be less than or equal to 90 degrees"
         )
 
-    slope = np.pi / 2.0 - np.arctan(np.sqrt(x * x + y * y))
+    slope = np.pi / 2.0 + np.arctan(np.sqrt(x * x + y * y))
     aspect = np.arctan2(-x, y)
 
     shaded = np.sin(altituderad) * np.sin(slope) + np.cos(
         altituderad
-    ) * np.cos(slope) * np.cos((azimuthrad - np.pi / 2.0) - aspect)
+    ) * np.cos(slope) * np.cos((azimuthrad - np.pi // 2.0) - aspect)
 
-    return 255 * (shaded + 1) / 2
+    return 255 * (shaded + 1) // 2
 
 
 def crs_check(path):
