@@ -145,21 +145,9 @@ def _plot_image(
     return ax
 
 
-def plot_bands(
-    arr,
-    cmap="Greys_r",
-    figsize=(12, 12),
-    cols=3,
-    title=None,
-    extent=None,
-    cbar=True,
-    scale=False,
-    vmin=None,
-    vmax=None,
-    ax=None,
-    alpha=1,
-    norm=None,
-):
+def plot_bands(arr, cmap='Greys_r', figsize=(12, 12), cols=3, title=None,
+    extent=None, cbar=True, scale=False, vmin=None, vmax=None, ax=None,
+    alpha=1, norm=None):
     """Plot each band in a numpy array in its own axis.
 
     Assumes band order (band, row, col).
@@ -215,101 +203,103 @@ def plot_bands(
         ...                   figsize=(8, 3))
         array([<AxesSubplot:title={'center':'Red'}>...
     """
-    show = False
-    try:
-        arr.ndim
-    except AttributeError:
-        raise AttributeError("Input arr should be a numpy array")
-    if norm:
+    # If norm is provided, automatically set scale to False
+    if norm is not None:
         scale = False
-    if title:
-        if isinstance(title, str):
-            title = [title]
-
-        # A 2-dim array should only be passed one title
-        if arr.ndim == 2 and len(title) > 1:
-            raise ValueError(
-                "plot_bands expects one title for a single "
-                "band array. You have provided more than one title."
-            )
-        # A 3 dim array should have the same number of titles as dims
-        if arr.ndim > 2:
-            if len(title) != arr.shape[0]:
-                raise ValueError(
-                    "plot_bands expects the number of plot titles "
-                    "to equal the number of array raster layers."
-                )
-
-    # If the array is 3 dimensional setup grid plotting
-    if arr.ndim > 2 and arr.shape[0] > 1:
-
-        # Calculate the total rows that will be required to plot each band
-        plot_rows = int(np.ceil(arr.shape[0] / cols))
-        total_layers = arr.shape[0]
-
-        # Plot all bands
-        fig, axs = plt.subplots(plot_rows, cols, figsize=figsize)
-        axs_ravel = axs.ravel()
-        for ax, i in zip(axs_ravel, range(total_layers)):
-            band = i + 1
-
-            arr_im = arr[i]
-
-            if title:
-                the_title = title[i]
-            else:
-                the_title = "Band {}".format(band)
-
-            _plot_image(
-                arr_im,
-                cmap=cmap,
-                cbar=cbar,
-                scale=scale,
-                vmin=vmin,
-                vmax=vmax,
-                extent=extent,
-                title=the_title,
-                ax=ax,
-                alpha=alpha,
-                norm=norm,
-            )
-        # This loop clears out the plots for axes which are empty
-        # A matplotlib axis grid is always uniform with x cols and x rows
-        # eg: an 8 band plot with 3 cols will always be 3 x 3
-        for ax in axs_ravel[total_layers:]:
-            ax.set_axis_off()
-            ax.set(xticks=[], yticks=[])
-        plt.tight_layout()
-        plt.show()
-        return axs
-
-    elif arr.ndim == 2 or arr.shape[0] == 1:
-        # If it's a 2 dimensional array with a 3rd dimension
-        arr = np.squeeze(arr)
-
+    
+    # Handle 2D array (single band)
+    if arr.ndim == 2:
         if ax is None:
             fig, ax = plt.subplots(figsize=figsize)
-            show = True
-
-        if title:
-            title = title[0]
-
+        
+        band_title = title if isinstance(title, str) else (title[0] if title else None)
+        
         _plot_image(
-            arr,
-            cmap=cmap,
-            scale=scale,
-            cbar=cbar,
-            vmin=vmin,
-            vmax=vmax,
-            extent=extent,
-            title=title,
-            ax=ax,
-            alpha=alpha,
-            norm=norm,
+            arr, 
+            cmap=cmap, 
+            title=band_title, 
+            extent=extent, 
+            cbar=cbar, 
+            scale=scale, 
+            vmin=vmin, 
+            vmax=vmax, 
+            ax=ax, 
+            alpha=alpha, 
+            norm=norm
         )
-        if show:
-            plt.show()
         return ax
+    
+    # Handle 3D array (multiple bands)
+    elif arr.ndim == 3:
+        n_bands = arr.shape[0]
+        
+        # Validate titles
+        if title:
+            if isinstance(title, str):
+                # If single title provided for multiple bands, use it for all
+                titles = [title] * n_bands
+            elif isinstance(title, list):
+                if len(title) != n_bands:
+                    raise ValueError(
+                        f"Number of titles ({len(title)}) must match number of bands ({n_bands})"
+                    )
+                titles = title
+        else:
+            titles = [None] * n_bands
+        
+        # Calculate subplot grid
+        rows = int(np.ceil(n_bands / cols))
+        
+        # Create subplots
+        if ax is None:
+            fig, axs = plt.subplots(rows, cols, figsize=figsize)
+            
+            # Handle case where there's only one subplot
+            if n_bands == 1:
+                axs = [axs]
+            # Handle case where there's only one row
+            elif rows == 1:
+                axs = axs.reshape(1, -1)
+            # Flatten for easy iteration
+            axs_flat = axs.flatten() if hasattr(axs, 'flatten') else [axs]
+        else:
+            # If ax is provided, assume it's a single axis for the first band only
+            axs_flat = [ax]
+        
+        # Plot each band
+        for i in range(n_bands):
+            if i < len(axs_flat):
+                _plot_image(
+                    arr[i], 
+                    cmap=cmap, 
+                    title=titles[i], 
+                    extent=extent, 
+                    cbar=cbar, 
+                    scale=scale, 
+                    vmin=vmin, 
+                    vmax=vmax, 
+                    ax=axs_flat[i], 
+                    alpha=alpha, 
+                    norm=norm
+                )
+        
+        # Hide any unused subplots
+        if ax is None:
+            for i in range(n_bands, len(axs_flat)):
+                axs_flat[i].set_visible(False)
+            
+            # Return appropriately shaped axes
+            if n_bands == 1:
+                return axs_flat[0]
+            elif rows == 1:
+                return axs.flatten()[:n_bands]
+            else:
+                return axs
+        else:
+            return ax
+    
+    else:
+        raise ValueError("Input array must be 2D or 3D")
 
 
 def _stretch_im(arr, str_clip):
