@@ -661,5 +661,16 @@ def stack_raster_tifs(band_paths, out_path, arr_out=True):
 
     Please use the stack() function instead.
     """
-    raise Warning("stack_raster_tifs is deprecated. Use stack(). Exiting...")
-    sys.exit()
+    warnings.warn(
+        "stack_raster_tifs() is deprecated. Please use stack() instead.",
+        DeprecationWarning,
+        stacklevel=2
+    )
+    
+    # Call the newer stack function
+    arr, meta = stack(band_paths, out_path)
+    
+    if arr_out:
+        return arr, meta
+    else:
+        return None
